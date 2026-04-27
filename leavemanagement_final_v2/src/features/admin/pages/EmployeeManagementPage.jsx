@@ -110,6 +110,7 @@ function EmployeeManagementPage() {
     );
   }, [dispatch, page, search, typeFilter]);
 
+  
   useEffect(() => {
     dispatch(fetchEmployeeOptions());
   }, [dispatch]);
