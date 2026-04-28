@@ -12,7 +12,6 @@ export const saveProfile = createAsyncThunk(
         updateLocalProfile({
           ...updatedProfile,
           dob: form.dob,
-          bio: form.bio?.trim?.() ?? "",
           emergencyName: form.emergencyName?.trim?.() ?? "",
           emergencyRelation: form.emergencyRelation?.trim?.() ?? "",
           emergencyPhone: form.emergencyPhone?.trim?.() ?? "",

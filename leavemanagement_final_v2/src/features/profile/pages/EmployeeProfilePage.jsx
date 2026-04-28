@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import PasswordField from "../../../components/common/PasswordField";
 import { useAppDispatch, useAppSelector } from "../../../hooks/redux";
 import { formatDate } from "../../../utils/formatters";
 import { changeProfilePassword, clearProfileFeedback, saveProfile } from "../slices/profileSlice";
@@ -9,7 +10,6 @@ const toInitialValues = (profile) => ({
   phone: profile?.phone || "",
   location: profile?.location || "",
   dob: profile?.dob || "",
-  bio: profile?.bio || "",
   emergencyName: profile?.emergencyName || "",
   emergencyRelation: profile?.emergencyRelation || "",
   emergencyPhone: profile?.emergencyPhone || "",
@@ -62,7 +62,7 @@ function EmployeeProfilePage() {
       setIsEditing(false);
       setMessage({
         type: "success",
-        text: "Profile saved successfully. Date of birth, bio, and emergency contact are still only stored in the UI because the backend does not support them yet.",
+        text: "Profile saved successfully. Date of birth and emergency contact are still only stored in the UI because the backend does not support them yet.",
       });
     } catch (error) {
       setMessage({ type: "error", text: error ?? "Unable to save profile." });
@@ -150,7 +150,10 @@ function EmployeeProfilePage() {
               ["Date of Birth", "dob", "date"],
             ].map(([label, key, type]) => (
               <div key={key} className="ep-row">
-                <span className="ep-label">{label}</span>
+                <span className="ep-label">
+                  {label}
+                  {key === "fullName" || key === "email" ? <span className="required-mark"> *</span> : null}
+                </span>
                 <div className="ep-field-wrap">
                   <input
                     className="ep-field"
@@ -162,17 +165,6 @@ function EmployeeProfilePage() {
                 </div>
               </div>
             ))}
-            <div className="ep-row">
-              <span className="ep-label">Bio</span>
-              <div className="ep-field-wrap">
-                <textarea
-                  className="ep-field ep-textarea"
-                  value={form.bio}
-                  readOnly={!isEditing}
-                  onChange={(event) => setForm((current) => ({ ...current, bio: event.target.value }))}
-                />
-              </div>
-            </div>
           </div>
 
           <div className="ep-section">
@@ -230,13 +222,14 @@ function EmployeeProfilePage() {
               ["Confirm Password", "confirm"],
             ].map(([label, key]) => (
               <div key={key} className="ep-pwd-wrap">
-                <label>{label}</label>
-                <input
-                  type="password"
-                  className="ep-pwd-input"
+                <label>{label} <span className="required-mark">*</span></label>
+                <PasswordField
+                  id={`employee-${key}-password`}
+                  inputClassName="ep-pwd-input"
                   value={pwd[key]}
                   onChange={(event) => setPwd((current) => ({ ...current, [key]: event.target.value }))}
                   placeholder={label}
+                  autoComplete={key === "current" ? "current-password" : "new-password"}
                 />
               </div>
             ))}

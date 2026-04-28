@@ -3,6 +3,7 @@ import { useAppDispatch, useAppSelector } from "../../../hooks/redux";
 import { formatDate, formatNumber } from "../../../utils/formatters";
 import {
   clearLeaveTrackingDetails,
+  fetchLeavePolicies,
   fetchEmployeeLeaveDetails,
   fetchLeaveTrackingEmployees,
 } from "../slices/adminSlice";
@@ -28,6 +29,7 @@ function LeaveTrackingPage() {
     detailStatus,
     detailError,
   } = useAppSelector((state) => state.admin.leaveTracking);
+  const policies = useAppSelector((state) => state.admin.leavePolicies.items);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
@@ -35,9 +37,53 @@ function LeaveTrackingPage() {
     dispatch(fetchLeaveTrackingEmployees({ page, limit: 7, search }));
   }, [dispatch, page, search]);
 
+  useEffect(() => {
+    if (!policies.length) {
+      dispatch(fetchLeavePolicies());
+    }
+  }, [dispatch, policies.length]);
+
   const employees = pageData?.items || [];
   const isLoading = status === "loading";
   const detailLoading = detailStatus === "loading";
+  const mergedBalances = policies.length
+    ? policies.map((policy) => {
+        const matchedBalance = balances.find((balance) => {
+          const balancePolicyId = Number(balance.policyId ?? balance.leavePolicyId);
+          return Number.isFinite(balancePolicyId) && balancePolicyId === Number(policy.policyId);
+        });
+        const annual = Number(
+          matchedBalance?.creditedDays ??
+            matchedBalance?.openingBalance ??
+            policy.annualDays ??
+            0
+        );
+        const remaining = Number(matchedBalance?.remainingDays ?? annual);
+        const used = Number(matchedBalance?.usedDays ?? Math.max(0, annual - remaining));
+
+        return {
+          balanceId: matchedBalance?.balanceId ?? `policy-${policy.policyId}`,
+          policyId: policy.policyId,
+          policyName: matchedBalance?.policyName || policy.policyName || "Leave",
+          annual,
+          remaining,
+          used,
+        };
+      })
+    : balances.map((balance, index) => {
+        const annual = Number(balance.creditedDays ?? balance.openingBalance ?? 0);
+        const remaining = Number(balance.remainingDays ?? 0);
+        const used = Number(balance.usedDays ?? Math.max(0, annual - remaining));
+
+        return {
+          balanceId: balance.balanceId ?? `balance-${index}`,
+          policyId: balance.policyId ?? balance.leavePolicyId ?? index,
+          policyName: balance.policyName || "Leave",
+          annual,
+          remaining,
+          used,
+        };
+      });
 
   const openDetails = async (employee) => {
     dispatch(fetchEmployeeLeaveDetails(employee));
@@ -181,10 +227,10 @@ function LeaveTrackingPage() {
       ) : (
         <>
           <div className="phase-balance-grid lt-balance-cards">
-            {balances.length ? (
-              balances.map((balance) => {
-                const annual = Number(balance.creditedDays ?? balance.openingBalance ?? 0);
-                const remaining = Number(balance.remainingDays ?? 0);
+            {mergedBalances.length ? (
+              mergedBalances.map((balance) => {
+                const annual = balance.annual;
+                const remaining = balance.remaining;
                 const percent = annual > 0 ? Math.round((remaining / annual) * 100) : 0;
 
                 return (
@@ -218,11 +264,11 @@ function LeaveTrackingPage() {
                   </tr>
                 </thead>
                 <tbody id="balanceTableBody">
-                  {balances.length ? (
-                    balances.map((balance) => {
-                      const annual = Number(balance.creditedDays ?? balance.openingBalance ?? 0);
-                      const remaining = Number(balance.remainingDays ?? 0);
-                      const used = Number(balance.usedDays ?? Math.max(0, annual - remaining));
+                  {mergedBalances.length ? (
+                    mergedBalances.map((balance) => {
+                      const annual = balance.annual;
+                      const remaining = balance.remaining;
+                      const used = balance.used;
 
                       return (
                         <tr key={balance.balanceId}>

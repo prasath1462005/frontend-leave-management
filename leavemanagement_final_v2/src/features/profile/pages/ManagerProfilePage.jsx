@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import PasswordField from "../../../components/common/PasswordField";
 import { useAppDispatch, useAppSelector } from "../../../hooks/redux";
 import { formatDate } from "../../../utils/formatters";
 import { fetchLeavePolicies } from "../../admin/slices/adminSlice";
@@ -10,7 +11,6 @@ const toInitialValues = (profile) => ({
   email: profile?.email || "",
   phone: profile?.phone || "",
   location: profile?.location || "",
-  bio: profile?.bio || "",
 });
 
 function ManagerProfilePage() {
@@ -88,7 +88,7 @@ function ManagerProfilePage() {
       setIsEditing(false);
       setMessage({
         type: "success",
-        text: "Profile saved successfully. Bio is still stored only in the UI because the backend does not support it yet.",
+        text: "Profile saved successfully.",
       });
     } catch (error) {
       setMessage({ type: "error", text: error ?? "Unable to save profile." });
@@ -202,7 +202,10 @@ function ManagerProfilePage() {
               ["Location", "location", "text"],
             ].map(([label, key, type]) => (
               <div key={key} className="mp-info-row">
-                <span className="mp-info-lbl">{label}</span>
+                <span className="mp-info-lbl">
+                  {label}
+                  {key === "fullName" || key === "email" ? <span className="required-mark"> *</span> : null}
+                </span>
                 <input
                   className="mp-info-val"
                   type={type}
@@ -212,15 +215,6 @@ function ManagerProfilePage() {
                 />
               </div>
             ))}
-            <div className="mp-info-row">
-              <span className="mp-info-lbl">Bio</span>
-              <textarea
-                className="mp-info-val"
-                value={form.bio}
-                readOnly={!isEditing}
-                onChange={(event) => setForm((current) => ({ ...current, bio: event.target.value }))}
-              />
-            </div>
           </div>
 
           <div className="mp-section">
@@ -252,13 +246,14 @@ function ManagerProfilePage() {
               ["Confirm New Password", "confirm"],
             ].map(([label, key]) => (
               <div key={key} className="mp-pwd-wrap">
-                <label>{label}</label>
+                <label>{label} <span className="required-mark">*</span></label>
                 <div className="mp-pwd-inner">
-                  <input
-                    type="password"
+                  <PasswordField
+                    id={`manager-${key}-password`}
                     value={pwd[key]}
                     onChange={(event) => setPwd((current) => ({ ...current, [key]: event.target.value }))}
                     placeholder={label}
+                    autoComplete={key === "current" ? "current-password" : "new-password"}
                   />
                 </div>
               </div>

@@ -9,7 +9,7 @@ import {
 const shiftTypes = [
   { id: 2, value: "2", label: "General", className: "sel-General" },
   { id: 1, value: "1", label: "Morning", className: "sel-Morning" },
-  { id: 4, value: "4", label: "Night", className: "sel-Night" },
+  { id: 3, value: "3", label: "Night", className: "sel-Night" },
   { id: 0, value: "0", label: "OFF", className: "sel-Off" },
 ];
 
@@ -72,15 +72,13 @@ function ManagerShiftPage() {
         const key = `${employee.empId}-${formatDateKey(day)}`;
         const shiftTypeId = Number(rosterMap[key] || 0);
 
-        if (shiftTypeId) {
-          payload.push({
-            employeeId: employee.empId,
-            shiftTypeId,
-            shiftDate: formatDateKey(day),
-            assignedByEmpId: managerEmpId,
-            notes: "",
-          });
-        }
+        payload.push({
+          employeeId: employee.empId,
+          shiftTypeId: shiftTypeId || null,
+          shiftDate: formatDateKey(day),
+          assignedByEmpId: managerEmpId,
+          notes: "",
+        });
       });
     });
 

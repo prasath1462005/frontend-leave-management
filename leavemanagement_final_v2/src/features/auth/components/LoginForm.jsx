@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AppIcon } from "../../../components/icons/AppIcon";
 import { useAppDispatch, useAppSelector } from "../../../hooks/redux";
 import { login } from "../slices/authSlice";
@@ -129,7 +129,7 @@ function LoginForm() {
         <div className="input-group-field">
           <label htmlFor="emailId">
             <AppIcon name="mail" size={14} className="label-icon" />
-            Email Address
+            <span className="label-with-mark">Email Address <span className="required-mark">*</span></span>
           </label>
           <div className="input-wrapper">
             <AppIcon name="circle" size={12} className="input-icon-left" />
@@ -157,7 +157,7 @@ function LoginForm() {
         <div className="input-group-field">
           <label htmlFor="password">
             <AppIcon name="lock" size={14} className="label-icon" />
-            Password
+            <span className="label-with-mark">Password <span className="required-mark">*</span></span>
           </label>
           <div className="input-wrapper">
             <AppIcon name="diamond" size={12} className="input-icon-left" />
@@ -197,9 +197,13 @@ function LoginForm() {
             <span className="checkmark" />
             Keep me logged in
           </label>
-          <a href="#" className="forgot-password" onClick={(e) => e.preventDefault()}>
+          <Link
+            className="forgot-password"
+            to="/forgot-password"
+            state={{ email: values.email.trim() }}
+          >
             Forgot password?
-          </a>
+          </Link>
         </div>
 
         {error ? <span className="error-message">{error}</span> : null}

@@ -3,6 +3,8 @@ import RoleHomeRedirect from "./RoleHomeRedirect";
 import ProtectedRoute from "../components/common/ProtectedRoute";
 import AppShell from "../layouts/AppShell";
 import LoginPage from "../features/auth/pages/LoginPage";
+import ForgotPasswordPage from "../features/auth/pages/ForgotPasswordPage";
+import ResetPasswordPage from "../features/auth/pages/ResetPasswordPage";
 import EmployeeManagementPage from "../features/admin/pages/EmployeeManagementPage";
 import LeavePoliciesPage from "../features/admin/pages/LeavePoliciesPage";
 import LeaveTrackingPage from "../features/admin/pages/LeaveTrackingPage";
@@ -33,6 +35,14 @@ export const router = createBrowserRouter([
   {
     path: "/login",
     element: <LoginPage />,
+  },
+  {
+    path: "/forgot-password",
+    element: <ForgotPasswordPage />,
+  },
+  {
+    path: "/reset-password",
+    element: <ResetPasswordPage />,
   },
   {
     path: "/admin",

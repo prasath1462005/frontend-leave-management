@@ -308,22 +308,22 @@ function LeavePoliciesPage() {
             </div>
             <form className="phase-form-grid" onSubmit={handleSubmit}>
               <label>
-                Leave Type
+                <span className="label-with-mark">Leave Type <span className="required-mark">*</span></span>
                 <input name="policyName" value={form.policyName} onChange={handleChange} />
                 {fieldErrors.policyName ? <span className="phase-field-error">{fieldErrors.policyName}</span> : null}
               </label>
               <label>
-                Annual Days
+                <span className="label-with-mark">Annual Days <span className="required-mark">*</span></span>
                 <input name="annualDays" type="number" value={form.annualDays} onChange={handleChange} />
                 {fieldErrors.annualDays ? <span className="phase-field-error">{fieldErrors.annualDays}</span> : null}
               </label>
               <label>
-                Accrual Rule
+                <span className="label-with-mark">Accrual Rule <span className="required-mark">*</span></span>
                 <input name="accrualRule" value={form.accrualRule} onChange={handleChange} />
                 {fieldErrors.accrualRule ? <span className="phase-field-error">{fieldErrors.accrualRule}</span> : null}
               </label>
               <label>
-                Carry Forward
+                <span className="label-with-mark">Carry Forward <span className="required-mark">*</span></span>
                 <input name="carryForwardLimit" type="number" value={form.carryForwardLimit} onChange={handleChange} />
                 {fieldErrors.carryForwardLimit ? (
                   <span className="phase-field-error">{fieldErrors.carryForwardLimit}</span>

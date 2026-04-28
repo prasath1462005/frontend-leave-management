@@ -4,6 +4,7 @@ import { profileService } from "../../profile/services/profileService";
 import { taskService } from "../../task/services/taskService";
 import { dashboardService } from "../../dashboard/services/dashboardService";
 import { shiftService } from "../../shift/services/shiftService";
+import { adminService } from "../../admin/services/adminService";
 
 export const employeeService = {
   getDashboard: (empId) => dashboardService.getEmployeeDashboard(empId),
@@ -12,6 +13,7 @@ export const employeeService = {
   cancelLeaveRequest: (requestId, employeeId, remarks = "") =>
     leaveService.cancelLeaveRequest(requestId, { employeeId, remarks }),
   getLeaveBalances: (empId) => leaveService.getLeaveBalances(empId),
+  getLeavePolicies: () => adminService.getLeavePolicies(),
   getLeaveHistory: (empId) => leaveService.getLeaveHistory(empId),
   getTasks: (empId) => taskService.getEmployeeTasks(empId),
   getShifts: (empId) => shiftService.getEmployeeShifts(empId),

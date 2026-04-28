@@ -4,6 +4,14 @@ import { employeeService } from "../services/employeeService";
 import { formatDate } from "../../../utils/formatters";
 
 const VIEW_OPTIONS = ["day", "week", "month"];
+const GENERAL_SHIFT = {
+  type: "shift",
+  label: "General",
+  detail: "09:00 - 18:00",
+  status: "On Shift",
+  assignedByName: "Default Schedule",
+  notes: "",
+};
 
 function normalizeDateKey(value) {
   if (!value) {
@@ -52,6 +60,10 @@ function getWeekStart(date) {
 
 function formatShiftTime(value) {
   return value ? String(value).slice(0, 5) : "";
+}
+
+function normalizeShiftLabel(value) {
+  return String(value || "Shift").trim().replace(/\s+Shift$/i, "") || "Shift";
 }
 
 function prettifyStatus(value) {
@@ -124,6 +136,15 @@ function resolveEmployeeEmpId(profile, authEmpId) {
   return profile?.empId || profile?.employeeId || authEmpId || null;
 }
 
+function createDefaultShiftEvent(dateKey, employeeName, employeeEmpId) {
+  return {
+    ...GENERAL_SHIFT,
+    shiftDate: dateKey,
+    employeeName,
+    employeeId: employeeEmpId,
+  };
+}
+
 function EmployeeCalendarPage() {
   const profile = useAppSelector((state) => state.auth.profile);
   const authEmpId = useAppSelector((state) => state.auth.empId);
@@ -190,7 +211,7 @@ function EmployeeCalendarPage() {
 
           pushEvent(shiftDateKey, {
             type: "shift",
-            label: shift.shiftName || "Shift",
+            label: normalizeShiftLabel(shift.shiftName),
             detail: startTime && endTime ? `${startTime} - ${endTime}` : "Shift scheduled",
             status: getShiftStatus(shiftDateKey),
             shiftDate: shiftDateKey,
@@ -242,7 +263,11 @@ function EmployeeCalendarPage() {
   const monthSummary = useMemo(() => {
     const month = currentDate.getMonth();
     const year = currentDate.getFullYear();
-    const summary = { leave: 0, shift: 0, task: 0 };
+    const summary = {
+      leave: 0,
+      shift: new Date(year, month + 1, 0).getDate(),
+      task: 0,
+    };
 
     eventsByDate.forEach((events, dateKey) => {
       const date = parseDateKey(dateKey);
@@ -302,6 +327,10 @@ function EmployeeCalendarPage() {
   const dayTasks = dayEvents.filter((event) => event.type === "task");
   const dayLeaves = dayEvents.filter((event) => event.type === "leave");
   const dayOthers = dayEvents.filter((event) => event.type === "shift");
+  const resolvedDayShifts =
+    dayOthers.length > 0
+      ? dayOthers
+      : [createDefaultShiftEvent(formatDateKey(currentDate), employeeName, employeeEmpId)];
 
   const handleNavigate = (direction) => {
     setCurrentDate((current) => {
@@ -357,7 +386,8 @@ function EmployeeCalendarPage() {
             </div>
             <div className="ec-pill teal">
               <div className="ec-pill-num">
-                {getShiftEvent(eventsByDate.get(formatDateKey(new Date())) ?? [])?.label || "No Shift"}
+                {(getShiftEvent(eventsByDate.get(formatDateKey(new Date())) ?? []) ||
+                  createDefaultShiftEvent(formatDateKey(new Date()), employeeName, employeeEmpId)).label}
               </div>
               <div className="ec-pill-lbl">Today's Shift</div>
             </div>
@@ -403,38 +433,43 @@ function EmployeeCalendarPage() {
           </div>
 
           {view === "month" ? (
-            <div className="ec-grid-wrap">
-              <div className="ec-weekdays">
+            <div className="calendar-container">
+              <div className="calendar-weekdays">
                 {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-                  <div key={day} className="ec-wd">
+                  <div key={day} className="weekday">
                     {day}
                   </div>
                 ))}
               </div>
-              <div className="ec-grid">
+              <div className="calendar-grid">
                 {monthCells.map((day) => (
                   (() => {
-                    const shiftEvent = getShiftEvent(day.events);
+                    const shiftEvent =
+                      getShiftEvent(day.events) ||
+                      createDefaultShiftEvent(day.dateKey, employeeName, employeeEmpId);
                     const otherEvents = getNonShiftEvents(day.events);
 
                     return (
                       <button
                         key={day.dateKey}
                         type="button"
-                        className={`ec-day ${day.isCurrentMonth ? "" : "other-month"} ${day.isToday ? "today" : ""}`}
+                        className={[
+                          "calendar-day",
+                          !day.isCurrentMonth ? "other-month" : "",
+                          day.isToday ? "today" : "",
+                          day.events.length ? "has-leaves" : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" ")}
                         data-count={day.events.length}
                         onClick={() => {
                           setCurrentDate(day.date);
                           setView("day");
                         }}
                       >
-                        <div className="ec-day-num">{day.date.getDate()}</div>
-                        <div className="ec-events">
-                          {shiftEvent ? (
-                            <span className="ec-ev ev-shift ec-ev--primary-shift">{shiftEvent.label}</span>
-                          ) : (
-                            <span className="ec-ev ec-ev--muted-shift">No Shift</span>
-                          )}
+                        <div className="calendar-date">{day.date.getDate()}</div>
+                        <div className="ec-events" style={{ marginTop: 4 }}>
+                          <span className="ec-ev ev-shift ec-ev--primary-shift">{shiftEvent.label}</span>
                           {otherEvents.slice(0, 2).map((event, index) => (
                             <span key={`${event.type}-${event.label}-${index}`} className={`ec-ev ${eventTypeClass(event.type)}`}>
                               {event.label}
@@ -454,7 +489,9 @@ function EmployeeCalendarPage() {
             <div className="ec-week-wrap">
               <div className="ec-week-grid ec-week-grid--cards">
                 {weekDays.map((day) => {
-                  const shiftEvent = getShiftEvent(day.events);
+                  const shiftEvent =
+                    getShiftEvent(day.events) ||
+                    createDefaultShiftEvent(day.dateKey, employeeName, employeeEmpId);
                   const otherEvents = getNonShiftEvents(day.events);
 
                   return (
@@ -464,20 +501,16 @@ function EmployeeCalendarPage() {
                         <span>{day.date.getDate()}</span>
                       </div>
                       <div className="ec-week-card-body">
-                        {shiftEvent ? (
-                          <>
-                            <span className="ec-ev ev-shift ec-ev--primary-shift">{shiftEvent.label}</span>
-                            <div className="ec-week-shift-time">{shiftEvent.detail}</div>
-                          </>
-                        ) : null}
+                        <>
+                          <span className="ec-ev ev-shift ec-ev--primary-shift">{shiftEvent.label}</span>
+                          <div className="ec-week-shift-time">{shiftEvent.detail}</div>
+                        </>
                         {otherEvents.length ? (
                           otherEvents.map((event, index) => (
                             <span key={`${event.type}-${index}`} className={`ec-ev ${eventTypeClass(event.type)}`}>
                               {event.label}
                             </span>
                           ))
-                        ) : !shiftEvent ? (
-                          <div className="ec-week-empty">No events</div>
                         ) : null}
                       </div>
                     </div>
@@ -493,65 +526,56 @@ function EmployeeCalendarPage() {
               <div className="ec-day-view-sub">
                 After clicking a date, you can see tasks due on that date and any leave taken by the employee on that date.
               </div>
-
-              {!dayEvents.length ? (
-                <div className="ec-day-empty">No events on this date.</div>
-              ) : (
-                <>
-                  <div className="ec-day-sections">
-                    {[dayTasks, dayLeaves].map((section, index) => (
-                      <div key={index} className="ec-day-section">
-                        <h3>{eventSectionTitle(index === 0 ? "task" : "leave")}</h3>
-                        {section.length ? (
-                          section.map((event, eventIndex) => (
-                            <div
-                              key={`${event.type}-${eventIndex}`}
-                              className={`ec-day-event-item ${event.type === "leave" ? "ec-day-event-item--leave" : "ec-day-event-item--task"}`}
-                            >
-                              <div className="ev-info">
-                                <div className="ev-title">{event.label}</div>
-                                <div className="ev-detail">{event.detail}</div>
-                                <div className="ev-detail">Status: {event.status}</div>
-                                {event.type === "leave" ? (
-                                  <div className="ev-detail">
-                                    {formatDate(event.startDate)} - {formatDate(event.endDate)}
-                                  </div>
-                                ) : (
-                                  <div className="ev-detail">Priority: {event.priorityLevel}</div>
-                                )}
-                              </div>
-                            </div>
-                          ))
-                        ) : (
-                          <div className="ec-day-empty">
-                            {index === 0 ? "No tasks due on this date." : "No leave taken on this date."}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-
-                  {dayOthers.length ? (
-                    <div className="ec-day-extra">
-                      {dayOthers.map((event, index) => (
+              <div className="ec-day-sections">
+                {[dayTasks, dayLeaves].map((section, index) => (
+                  <div key={index} className="ec-day-section">
+                    <h3>{eventSectionTitle(index === 0 ? "task" : "leave")}</h3>
+                    {section.length ? (
+                      section.map((event, eventIndex) => (
                         <div
-                          key={`${event.type}-${index}`}
-                          className="ec-day-event-item ec-day-event-item--shift"
+                          key={`${event.type}-${eventIndex}`}
+                          className={`ec-day-event-item ${event.type === "leave" ? "ec-day-event-item--leave" : "ec-day-event-item--task"}`}
                         >
                           <div className="ev-info">
                             <div className="ev-title">{event.label}</div>
                             <div className="ev-detail">{event.detail}</div>
-                            <div className="ev-detail">Employee: {event.employeeName}</div>
-                            <div className="ev-detail">Assigned By: {event.assignedByName}</div>
                             <div className="ev-detail">Status: {event.status}</div>
-                            {event.notes ? <div className="ev-detail">Notes: {event.notes}</div> : null}
+                            {event.type === "leave" ? (
+                              <div className="ev-detail">
+                                {formatDate(event.startDate)} - {formatDate(event.endDate)}
+                              </div>
+                            ) : (
+                              <div className="ev-detail">Priority: {event.priorityLevel}</div>
+                            )}
                           </div>
                         </div>
-                      ))}
+                      ))
+                    ) : (
+                      <div className="ec-day-empty">
+                        {index === 0 ? "No tasks due on this date." : "No leave taken on this date."}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div className="ec-day-extra">
+                {resolvedDayShifts.map((event, index) => (
+                  <div
+                    key={`${event.type}-${index}`}
+                    className="ec-day-event-item ec-day-event-item--shift"
+                  >
+                    <div className="ev-info">
+                      <div className="ev-title">{event.label}</div>
+                      <div className="ev-detail">{event.detail}</div>
+                      <div className="ev-detail">Employee: {event.employeeName}</div>
+                      <div className="ev-detail">Assigned By: {event.assignedByName}</div>
+                      <div className="ev-detail">Status: {event.status}</div>
+                      {event.notes ? <div className="ev-detail">Notes: {event.notes}</div> : null}
                     </div>
-                  ) : null}
-                </>
-              )}
+                  </div>
+                ))}
+              </div>
             </div>
           ) : null}
         </>

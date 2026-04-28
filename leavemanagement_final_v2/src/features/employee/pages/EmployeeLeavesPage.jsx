@@ -15,6 +15,7 @@ function EmployeeLeavesPage() {
   const authEmpId = useAppSelector((state) => state.auth.empId);
   const employeeEmpId = profile?.empId || authEmpId;
   const [balances, setBalances] = useState([]);
+  const [policies, setPolicies] = useState([]);
   const [requests, setRequests] = useState([]);
   const [history, setHistory] = useState([]);
   const [form, setForm] = useState(initialForm);
@@ -30,13 +31,15 @@ function EmployeeLeavesPage() {
 
     setLoading(true);
     try {
-      const [balanceData, requestData, historyData] = await Promise.all([
+      const [balanceData, policyData, requestData, historyData] = await Promise.all([
         employeeService.getLeaveBalances(employeeEmpId),
+        employeeService.getLeavePolicies(),
         employeeService.getLeaveRequests(employeeEmpId),
         employeeService.getLeaveHistory(employeeEmpId),
       ]);
 
       setBalances(balanceData ?? []);
+      setPolicies(policyData ?? []);
       setRequests(requestData ?? []);
       setHistory(historyData ?? []);
     } catch (error) {
@@ -51,8 +54,34 @@ function EmployeeLeavesPage() {
   }, [employeeEmpId]);
 
   const balanceSummary = useMemo(
-    () =>
-      balances.map((balance) => {
+    () => {
+      if (policies.length) {
+        return policies.map((policy) => {
+          const matchedBalance = balances.find((balance) => {
+            const balancePolicyId = Number(balance.policyId ?? balance.leavePolicyId);
+            return Number.isFinite(balancePolicyId) && balancePolicyId === Number(policy.policyId);
+          });
+          const annualDays = Number(policy.annualDays ?? 0);
+          const openingBalance = Number(matchedBalance?.openingBalance ?? 0);
+          const creditedDays = Number(matchedBalance?.creditedDays ?? annualDays);
+          const total = openingBalance + creditedDays;
+          const remaining = Number(matchedBalance?.remainingDays ?? total);
+          const used = Number(matchedBalance?.usedDays ?? Math.max(0, total - remaining));
+          const percent = total > 0 ? Math.max(0, Math.min(100, Math.round((remaining / total) * 100))) : 0;
+
+          return {
+            ...matchedBalance,
+            policyId: policy.policyId,
+            policyName: matchedBalance?.policyName || policy.policyName || "Leave",
+            total,
+            remaining,
+            used,
+            percent,
+          };
+        });
+      }
+
+      return balances.map((balance) => {
         const total = Number(balance.openingBalance || 0) + Number(balance.creditedDays || 0);
         const remaining = Number(balance.remainingDays || 0);
         const used = Number(balance.usedDays || 0);
@@ -65,8 +94,9 @@ function EmployeeLeavesPage() {
           used,
           percent,
         };
-      }),
-    [balances]
+      });
+    },
+    [balances, policies]
   );
 
   const pendingCount = useMemo(
@@ -159,7 +189,7 @@ function EmployeeLeavesPage() {
             <form className="elp-form-card" onSubmit={handleCreateLeave}>
               <div className="elp-form-grid">
                 <label>
-                  <span>Leave Type</span>
+                  <span className="label-with-mark">Leave Type <span className="required-mark">*</span></span>
                   <select
                     value={form.policyId}
                     onChange={(event) => setForm((current) => ({ ...current, policyId: event.target.value }))}
@@ -173,7 +203,7 @@ function EmployeeLeavesPage() {
                   </select>
                 </label>
                 <label>
-                  <span>From</span>
+                  <span className="label-with-mark">From <span className="required-mark">*</span></span>
                   <input
                     type="date"
                     value={form.startDate}
@@ -181,7 +211,7 @@ function EmployeeLeavesPage() {
                   />
                 </label>
                 <label>
-                  <span>To</span>
+                  <span className="label-with-mark">To <span className="required-mark">*</span></span>
                   <input
                     type="date"
                     value={form.endDate}
@@ -189,7 +219,7 @@ function EmployeeLeavesPage() {
                   />
                 </label>
                 <label className="elp-form-wide">
-                  <span>Reason</span>
+                  <span className="label-with-mark">Reason <span className="required-mark">*</span></span>
                   <textarea
                     rows="3"
                     value={form.reason}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import PasswordField from "../../../components/common/PasswordField";
 import { useAppDispatch, useAppSelector } from "../../../hooks/redux";
 import { formatDate } from "../../../utils/formatters";
 import { changeProfilePassword, clearProfileFeedback, saveProfile } from "../slices/profileSlice";
@@ -8,7 +9,6 @@ const toInitialValues = (profile) => ({
   email: profile?.email || "",
   phone: profile?.phone || "",
   location: profile?.location || "",
-  bio: profile?.bio || "",
 });
 
 function AdminProfilePage() {
@@ -59,7 +59,7 @@ function AdminProfilePage() {
       setIsEditing(false);
       setMessage({
         type: "success",
-        text: "Profile saved successfully. Bio is still stored only in the UI because the backend does not support it yet.",
+        text: "Profile saved successfully.",
       });
     } catch (error) {
       setMessage({ type: "error", text: error ?? "Unable to save profile." });
@@ -154,7 +154,10 @@ function AdminProfilePage() {
               ["Location", "location", "text"],
             ].map(([label, key, type]) => (
               <div key={key} className="info-row">
-                <span className="info-lbl">{label}</span>
+                <span className="info-lbl">
+                  {label}
+                  {key === "fullName" || key === "email" ? <span className="required-mark"> *</span> : null}
+                </span>
                 <input
                   className="info-val editable"
                   type={type}
@@ -164,15 +167,6 @@ function AdminProfilePage() {
                 />
               </div>
             ))}
-            <div className="info-row">
-              <span className="info-lbl">Bio</span>
-              <textarea
-                className="info-val editable"
-                value={form.bio}
-                readOnly={!isEditing}
-                onChange={(event) => setForm((current) => ({ ...current, bio: event.target.value }))}
-              />
-            </div>
           </div>
 
           <div className="profile-section">
@@ -201,30 +195,33 @@ function AdminProfilePage() {
               <h2>Change Password</h2>
             </div>
             <div className="pwd-input-wrap">
-              <label>Current Password</label>
-              <input
-                type="password"
+              <label>Current Password <span className="required-mark">*</span></label>
+              <PasswordField
+                id="adminCurrentPassword"
                 value={pwd.current}
                 onChange={(event) => setPwd((current) => ({ ...current, current: event.target.value }))}
                 placeholder="Enter current password"
+                autoComplete="current-password"
               />
             </div>
             <div className="pwd-input-wrap">
-              <label>New Password</label>
-              <input
-                type="password"
+              <label>New Password <span className="required-mark">*</span></label>
+              <PasswordField
+                id="adminNewPassword"
                 value={pwd.next}
                 onChange={(event) => setPwd((current) => ({ ...current, next: event.target.value }))}
                 placeholder="Enter new password"
+                autoComplete="new-password"
               />
             </div>
             <div className="pwd-input-wrap">
-              <label>Confirm New Password</label>
-              <input
-                type="password"
+              <label>Confirm New Password <span className="required-mark">*</span></label>
+              <PasswordField
+                id="adminConfirmPassword"
                 value={pwd.confirm}
                 onChange={(event) => setPwd((current) => ({ ...current, confirm: event.target.value }))}
                 placeholder="Confirm new password"
+                autoComplete="new-password"
               />
             </div>
             <button className="btn-change-pwd" type="button" onClick={handleChangePassword} disabled={isChangingPassword}>

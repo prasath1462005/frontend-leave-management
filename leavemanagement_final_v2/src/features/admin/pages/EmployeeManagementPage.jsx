@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAppDispatch, useAppSelector } from "../../../hooks/redux";
 import ConfirmDialog from "../../../components/common/ConfirmDialog";
+import PasswordField from "../../../components/common/PasswordField";
 import { formatDate, formatNumber } from "../../../utils/formatters";
 import {
   clearAdminFeedback,
@@ -466,28 +467,38 @@ function EmployeeManagementPage() {
             </div>
             <form className="phase-form-grid" onSubmit={handleSubmit}>
               <label>
-                Employee Code
+                <span className="label-with-mark">Employee Code <span className="required-mark">*</span></span>
                 <input name="employeeCode" value={form.employeeCode} onChange={handleChange} />
                 {fieldErrors.employeeCode ? <span className="phase-field-error">{fieldErrors.employeeCode}</span> : null}
               </label>
               <label>
-                First Name
+                <span className="label-with-mark">First Name <span className="required-mark">*</span></span>
                 <input name="firstName" value={form.firstName} onChange={handleChange} />
                 {fieldErrors.firstName ? <span className="phase-field-error">{fieldErrors.firstName}</span> : null}
               </label>
               <label>
-                Last Name
+                <span className="label-with-mark">Last Name <span className="required-mark">*</span></span>
                 <input name="lastName" value={form.lastName} onChange={handleChange} />
                 {fieldErrors.lastName ? <span className="phase-field-error">{fieldErrors.lastName}</span> : null}
               </label>
               <label>
-                Email
+                <span className="label-with-mark">Email <span className="required-mark">*</span></span>
                 <input name="email" value={form.email} onChange={handleChange} />
                 {fieldErrors.email ? <span className="phase-field-error">{fieldErrors.email}</span> : null}
               </label>
               <label>
-                Password
-                <input name="password" type="password" value={form.password} onChange={handleChange} />
+                <span className="label-with-mark">
+                  Password
+                  {!editingEmployee ? <span className="required-mark">*</span> : null}
+                </span>
+                <PasswordField
+                  id="employeeEditorPassword"
+                  name="password"
+                  value={form.password}
+                  onChange={handleChange}
+                  placeholder={editingEmployee ? "Leave blank to keep current password" : "Enter password"}
+                  autoComplete="new-password"
+                />
                 {fieldErrors.password ? <span className="phase-field-error">{fieldErrors.password}</span> : null}
               </label>
               <label>
@@ -499,7 +510,7 @@ function EmployeeManagementPage() {
                 </select>
               </label>
               <label>
-                Department
+                <span className="label-with-mark">Department <span className="required-mark">*</span></span>
                 <input name="department" value={form.department} onChange={handleChange} />
                 {fieldErrors.department ? <span className="phase-field-error">{fieldErrors.department}</span> : null}
               </label>
@@ -522,7 +533,7 @@ function EmployeeManagementPage() {
                 </select>
               </label>
               <label>
-                Join Date
+                <span className="label-with-mark">Join Date <span className="required-mark">*</span></span>
                 <input
                   name="joinDate"
                   type="date"
@@ -533,7 +544,7 @@ function EmployeeManagementPage() {
                 {fieldErrors.joinDate ? <span className="phase-field-error">{fieldErrors.joinDate}</span> : null}
               </label>
               <label>
-                Role
+                <span className="label-with-mark">Role <span className="required-mark">*</span></span>
                 <select name="roleId" value={form.roleId} onChange={handleChange}>
                   <option value="">Select role...</option>
                   {roleOptions.map((option) => (

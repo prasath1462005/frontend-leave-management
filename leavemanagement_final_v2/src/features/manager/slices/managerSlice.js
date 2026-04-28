@@ -15,17 +15,7 @@ const normalizeCollection = (data) => {
 };
 
 const normalizeShiftTypeId = (shiftTypeId) => {
-  const normalized = String(shiftTypeId ?? "");
-
-  if (normalized === "3") {
-    return "4";
-  }
-
-  if (normalized === "5" || normalized === "6") {
-    return "2";
-  }
-
-  return normalized;
+  return String(shiftTypeId ?? "");
 };
 
 export const fetchManagerCalendar = createAsyncThunk(

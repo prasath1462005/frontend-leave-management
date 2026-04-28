@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../hooks/redux";
 import { formatNumber } from "../../../utils/formatters";
-import { clearEmployeeAnalytics, fetchEmployeeAnalytics } from "../slices/adminSlice";
+import { clearEmployeeAnalytics, fetchEmployeeAnalytics, fetchLeavePolicies } from "../slices/adminSlice";
 
 function EmployeeReportDetailPage() {
   const dispatch = useAppDispatch();
   const { analytics, analyticsStatus, analyticsError } = useAppSelector((state) => state.admin.reports);
+  const policies = useAppSelector((state) => state.admin.leavePolicies.items);
   const { empId } = useParams();
 
   useEffect(() => {
@@ -16,6 +17,12 @@ function EmployeeReportDetailPage() {
       dispatch(clearEmployeeAnalytics());
     };
   }, [dispatch, empId]);
+
+  useEffect(() => {
+    if (!policies.length) {
+      dispatch(fetchLeavePolicies());
+    }
+  }, [dispatch, policies.length]);
 
   const isLoading = analyticsStatus === "loading";
   const error = analyticsError;
@@ -39,15 +46,68 @@ function EmployeeReportDetailPage() {
     return Math.max(...analytics.leaveTrends.map((item) => Number(item.value) || 0), 1);
   }, [analytics?.leaveTrends]);
 
-  const totalBreakdown = useMemo(() => {
-    if (!analytics?.typeBreakdown?.length) {
-      return 0;
+  const normalizedBreakdown = useMemo(() => {
+    const rawBreakdown = Array.isArray(analytics?.typeBreakdown) ? analytics.typeBreakdown : [];
+
+    if (!policies.length) {
+      return rawBreakdown
+        .map((item) => ({
+          type: item.type || item.policyName || "Leave",
+          usedDays: Number(item.usedDays || 0),
+          remainingDays: Number(item.remainingDays || 0),
+        }))
+        .sort((left, right) => right.usedDays - left.usedDays || left.type.localeCompare(right.type));
     }
 
-    return analytics.typeBreakdown.reduce((sum, item) => sum + Number(item.usedDays || 0), 0);
-  }, [analytics?.typeBreakdown]);
+    return policies
+      .map((policy) => {
+        const matchedItem =
+          rawBreakdown.find((item) => {
+            const itemPolicyId = Number(item.policyId ?? item.leavePolicyId);
+            return Number.isFinite(itemPolicyId) && itemPolicyId === Number(policy.policyId);
+          }) ||
+          rawBreakdown.find((item) => {
+            const itemType = String(item.type || item.policyName || "").trim().toLowerCase();
+            return itemType && itemType === String(policy.policyName || "").trim().toLowerCase();
+          });
 
-  const breakdownColors = ["#163C48", "#2ec4b0", "#f59e0b", "#ef4444"];
+        const usedDays = Number(matchedItem?.usedDays || 0);
+        const remainingDays = Number(
+          matchedItem?.remainingDays ?? Math.max(Number(policy.annualDays ?? 0) - usedDays, 0)
+        );
+
+        return {
+          type: policy.policyName || matchedItem?.type || "Leave",
+          usedDays,
+          remainingDays,
+        };
+      })
+      .sort((left, right) => right.usedDays - left.usedDays || left.type.localeCompare(right.type));
+  }, [analytics?.typeBreakdown, policies]);
+
+  const totalBreakdown = useMemo(
+    () => normalizedBreakdown.reduce((sum, item) => sum + Number(item.usedDays || 0), 0),
+    [normalizedBreakdown]
+  );
+
+  const breakdownColors = ["#163C48", "#2ec4b0", "#f59e0b", "#ef4444", "#2563eb", "#8b5cf6", "#14b8a6", "#f97316"];
+  const donutBackground = useMemo(() => {
+    if (!normalizedBreakdown.length || !totalBreakdown) {
+      return "conic-gradient(#e2e8f0 0deg 360deg)";
+    }
+
+    let currentAngle = 0;
+    const stops = normalizedBreakdown.map((item, index) => {
+      const segment = (Number(item.usedDays || 0) / totalBreakdown) * 360;
+      const start = currentAngle;
+      currentAngle += segment;
+      const end = index === normalizedBreakdown.length - 1 ? 360 : currentAngle;
+      return `${breakdownColors[index % breakdownColors.length]} ${start}deg ${end}deg`;
+    });
+
+    return `conic-gradient(${stops.join(", ")})`;
+  }, [normalizedBreakdown, totalBreakdown]);
+  const topLeaveType = normalizedBreakdown[0];
 
   return (
     <div id="dashboardSection">
@@ -139,10 +199,10 @@ function EmployeeReportDetailPage() {
                   </div>
                 </div>
                 <div className="rpt-kpi-value rpt-kpi-peak">
-                  {analytics.typeBreakdown?.[0]?.type || "N/A"}
+                  {topLeaveType?.type || "N/A"}
                 </div>
                 <div className="rpt-kpi-unit">
-                  {analytics.typeBreakdown?.[0] ? `${formatNumber(analytics.typeBreakdown[0].usedDays)} days` : ""}
+                  {topLeaveType ? `${formatNumber(topLeaveType.usedDays)} days` : ""}
                 </div>
               </div>
             </div>
@@ -161,8 +221,8 @@ function EmployeeReportDetailPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {analytics.typeBreakdown?.length ? (
-                        analytics.typeBreakdown.map((item, index) => {
+                      {normalizedBreakdown.length ? (
+                        normalizedBreakdown.map((item, index) => {
                           const used = Number(item.usedDays || 0);
                           const remaining = Number(item.remainingDays || 0);
                           const total = Math.max(used + remaining, 1);
@@ -242,7 +302,7 @@ function EmployeeReportDetailPage() {
                 <h3 className="rpt-section-title">Leave Type Breakdown Summary</h3>
                 <div className="rpt-donut-row">
                   <div className="rpt-donut-wrap">
-                    <canvas id="donutCanvas" width="160" height="160" />
+                    <div className="rpt-donut-chart" style={{ background: donutBackground }} />
                     <div className="rpt-donut-center">
                       {formatNumber(totalBreakdown)}
                       <br />
@@ -250,8 +310,8 @@ function EmployeeReportDetailPage() {
                     </div>
                   </div>
                   <div className="rpt-donut-legend">
-                    {analytics.typeBreakdown?.length ? (
-                      analytics.typeBreakdown.map((item, index) => {
+                    {normalizedBreakdown.length ? (
+                      normalizedBreakdown.map((item, index) => {
                         const pct = totalBreakdown ? Math.round((Number(item.usedDays || 0) / totalBreakdown) * 100) : 0;
                         return (
                           <div key={item.type} className="rpt-legend-row">

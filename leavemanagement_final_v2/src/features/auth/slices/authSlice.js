@@ -157,7 +157,6 @@ const authSlice = createSlice({
       })
       .addCase(fetchCurrentUser.fulfilled, (state, action) => {
         state.profile = action.payload;
-
         persistAuth(
           {
             token: state.token,

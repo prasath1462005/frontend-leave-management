@@ -6,7 +6,6 @@ const SHIFT_META = {
   General: { label: "General", time: "09:00 - 18:00", hours: 9, className: "chip-general" },
   Morning: { label: "Morning", time: "06:00 - 14:00", hours: 8, className: "chip-morning" },
   Night: { label: "Night", time: "22:00 - 06:00", hours: 8, className: "chip-night" },
-  Off: { label: "OFF", time: "Rest day", hours: 0, className: "chip-off" },
 };
 
 function formatDateKey(date) {
@@ -60,7 +59,8 @@ function normalizeShiftList(payload) {
 }
 
 function normalizeShift(shift) {
-  const shiftName = shift.shiftName || "General";
+  const rawShiftName = String(shift.shiftName || "General").trim();
+  const shiftName = rawShiftName.replace(/\s+Shift$/i, "") || "General";
   const meta = SHIFT_META[shiftName] || SHIFT_META.General;
   const time = formatShiftRange(shift.startTime, shift.endTime) || meta.time;
 
@@ -70,6 +70,16 @@ function normalizeShift(shift) {
     time,
     hours: meta.hours,
     className: meta.className,
+  };
+}
+
+function createDefaultShift(dateKey = "") {
+  return {
+    shiftDate: dateKey,
+    shiftName: "General",
+    time: SHIFT_META.General.time,
+    hours: SHIFT_META.General.hours,
+    className: SHIFT_META.General.className,
   };
 }
 
@@ -83,6 +93,7 @@ function getShiftStatus(dateKey) {
 }
 
 function EmployeeShiftPage() {
+  const rowsPerPage = 7;
   const profile = useAppSelector((state) => state.auth.profile);
   const authEmpId = useAppSelector((state) => state.auth.empId);
   const employeeEmpId = resolveEmployeeEmpId(profile, authEmpId);
@@ -90,6 +101,7 @@ function EmployeeShiftPage() {
     profile?.fullName || [profile?.firstName, profile?.lastName].filter(Boolean).join(" ").trim() || "Employee";
   const [weekStart, setWeekStart] = useState(() => getWeekStart(new Date()));
   const [monthValue, setMonthValue] = useState(() => formatDateKey(new Date()).slice(0, 7));
+  const [monthPage, setMonthPage] = useState(1);
   const [shifts, setShifts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -123,11 +135,7 @@ function EmployeeShiftPage() {
   );
 
   const todayKey = formatDateKey(new Date());
-  const todayShift = shiftMap.get(todayKey) || {
-    shiftName: "OFF",
-    time: "Rest day",
-    className: "chip-off",
-  };
+  const todayShift = shiftMap.get(todayKey) || createDefaultShift(todayKey);
 
   const weekDays = useMemo(
     () =>
@@ -135,11 +143,7 @@ function EmployeeShiftPage() {
         const date = new Date(weekStart);
         date.setDate(weekStart.getDate() + index);
         const dateKey = formatDateKey(date);
-        const shift = shiftMap.get(dateKey) || {
-          shiftName: "OFF",
-          time: "Rest day",
-          className: "chip-off",
-        };
+        const shift = shiftMap.get(dateKey) || createDefaultShift(dateKey);
 
         return {
           date,
@@ -170,12 +174,7 @@ function EmployeeShiftPage() {
     return Array.from({ length: daysInMonth }, (_, index) => {
       const date = new Date(year, month - 1, index + 1);
       const dateKey = formatDateKey(date);
-      const shift = shiftMap.get(dateKey) || {
-        shiftName: "OFF",
-        time: "Rest day",
-        hours: 0,
-        className: "chip-off",
-      };
+      const shift = shiftMap.get(dateKey) || createDefaultShift(dateKey);
 
       return {
         date,
@@ -185,6 +184,16 @@ function EmployeeShiftPage() {
       };
     });
   }, [monthValue, shiftMap, todayKey]);
+
+  useEffect(() => {
+    setMonthPage(1);
+  }, [monthValue]);
+
+  const totalMonthPages = Math.max(Math.ceil(monthRows.length / rowsPerPage), 1);
+  const paginatedMonthRows = useMemo(() => {
+    const startIndex = (monthPage - 1) * rowsPerPage;
+    return monthRows.slice(startIndex, startIndex + rowsPerPage);
+  }, [monthPage, monthRows, rowsPerPage]);
 
   return (
     <div id="empShiftSection">
@@ -201,7 +210,7 @@ function EmployeeShiftPage() {
 
       {!loading ? (
         <>
-          <div className={`es-today-card ${todayShift.shiftName === "OFF" ? "is-off" : ""}`}>
+          <div className="es-today-card">
             <div className="es-today-info">
               <div className="es-today-label">Today's Shift</div>
               <div className="es-today-shift">{todayShift.shiftName}</div>
@@ -211,7 +220,8 @@ function EmployeeShiftPage() {
               <div className="es-today-date">
                 {new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}
               </div>
-              <div className="es-today-status">{todayShift.shiftName === "OFF" ? "Rest Day" : "On Shift"}</div>
+              <div className="es-today-status">On Shift</div>
+              <div className="es-today-date">{todayShift.hours} hrs</div>
             </div>
           </div>
 
@@ -235,7 +245,7 @@ function EmployeeShiftPage() {
             {weekDays.map((day) => (
               <div
                 key={day.dateKey}
-                className={`es-day-card ${day.isToday ? "is-today" : ""} ${day.shift.shiftName === "OFF" ? "is-off" : ""}`}
+                className={`es-day-card ${day.isToday ? "is-today" : ""}`}
               >
                 <div className="es-dc-dow">{day.date.toLocaleDateString("en-IN", { weekday: "short" })}</div>
                 <div className="es-dc-date">{day.date.getDate()}</div>
@@ -249,13 +259,19 @@ function EmployeeShiftPage() {
             <div className="es-leg-item"><span className="es-leg-chip chip-general">General</span> 09:00 - 18:00</div>
             <div className="es-leg-item"><span className="es-leg-chip chip-morning">Morning</span> 06:00 - 14:00</div>
             <div className="es-leg-item"><span className="es-leg-chip chip-night">Night</span> 22:00 - 06:00</div>
-            <div className="es-leg-item"><span className="es-leg-chip chip-off">OFF</span> Rest day</div>
           </div>
 
           <div className="mgr-card">
             <div className="mgr-card-header es-month-header">
               <div className="mgr-card-title">Monthly Schedule</div>
-              <select className="es-month-select" value={monthValue} onChange={(event) => setMonthValue(event.target.value)}>
+              <select
+                className="es-month-select"
+                value={monthValue}
+                onChange={(event) => {
+                  setMonthValue(event.target.value);
+                  setMonthPage(1);
+                }}
+              >
                 {monthOptions.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
@@ -277,19 +293,43 @@ function EmployeeShiftPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {monthRows.map((row) => (
+                    {paginatedMonthRows.map((row) => (
                       <tr key={row.dateKey} className={row.isToday ? "is-today-row" : ""}>
                         <td>{row.date.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</td>
                         <td>{row.date.toLocaleDateString("en-IN", { weekday: "long" })}</td>
                         <td>
                           <span className={`es-shift-chip ${row.shift.className}`}>{row.shift.shiftName}</span>
                         </td>
-                        <td>{row.shift.hours ? `${row.shift.hours} hrs` : "-"}</td>
-                        <td>{row.shift.shiftName === "OFF" ? "-" : getShiftStatus(row.dateKey)}</td>
+                        <td>{`${row.shift.hours} hrs`}</td>
+                        <td>{getShiftStatus(row.dateKey)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+              </div>
+            </div>
+
+            <div className="pagination-wrap">
+              <div className="pagination-info">
+                Page <b>{monthPage}</b> of <b>{totalMonthPages}</b>
+              </div>
+              <div className="pagination-controls">
+                <button
+                  className={`pg-btn ${monthPage === 1 ? "pg-disabled" : ""}`}
+                  type="button"
+                  disabled={monthPage === 1}
+                  onClick={() => setMonthPage((current) => current - 1)}
+                >
+                  Prev
+                </button>
+                <button
+                  className={`pg-btn ${monthPage === totalMonthPages ? "pg-disabled" : ""}`}
+                  type="button"
+                  disabled={monthPage === totalMonthPages}
+                  onClick={() => setMonthPage((current) => current + 1)}
+                >
+                  Next
+                </button>
               </div>
             </div>
           </div>

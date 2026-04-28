@@ -148,14 +148,14 @@ function ManagerTasksPage() {
         <div className="mgr-card" style={{ marginBottom: 20, padding: 20 }}>
           <div className="phase-form-grid">
             <label className="phase-form-field">
-              <span>Task Title</span>
+              <span className="label-with-mark">Task Title <span className="required-mark">*</span></span>
               <input
                 value={form.taskTitle}
                 onChange={(event) => setForm((current) => ({ ...current, taskTitle: event.target.value }))}
               />
             </label>
             <label className="phase-form-field">
-              <span>Assign To</span>
+              <span className="label-with-mark">Assign To <span className="required-mark">*</span></span>
               <select
                 value={form.assignedToEmpId}
                 onChange={(event) => setForm((current) => ({ ...current, assignedToEmpId: event.target.value }))}
@@ -169,7 +169,7 @@ function ManagerTasksPage() {
               </select>
             </label>
             <label className="phase-form-field">
-              <span>Due Date</span>
+              <span className="label-with-mark">Due Date <span className="required-mark">*</span></span>
               <input
                 type="date"
                 value={form.dueDate}

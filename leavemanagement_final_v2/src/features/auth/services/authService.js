@@ -52,6 +52,14 @@ export const authService = {
     const response = await api.put("/auth/change-password", payload);
     return response.data;
   },
+  forgotPassword: async (payload) => {
+    await api.post("/auth/forgot-password", payload);
+    return { message: "If the email exists, an OTP has been sent." };
+  },
+  resetPassword: async (payload) => {
+    await api.post("/auth/reset-password", payload);
+    return { message: "Password reset successful. You can now sign in." };
+  },
   logout: async () => {
     const response = await api.post("/auth/logout");
     return response.data;
